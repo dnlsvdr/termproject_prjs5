@@ -170,6 +170,16 @@ input {
   margin-top: 0;
 }
 
+.question-actions [aria-pressed="true"] {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.question-metrics {
+  margin-top: 12px;
+}
+
 .link-button {
   padding: 0;
   border: 0;

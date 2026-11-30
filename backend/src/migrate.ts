@@ -9,6 +9,7 @@ const MIGRATION_FILES = [
   "api-usage.sql",
   "answers.sql",
   "tags.sql",
+  "question-engagement.sql",
 ];
 
 export async function runMigrations(pool: Pool) {

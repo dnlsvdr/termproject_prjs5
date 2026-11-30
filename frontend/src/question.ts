@@ -5,10 +5,14 @@ import {
   deleteDraft,
   getCurrentUser,
   getQuestionById,
+  getQuestionVote,
   logout,
+  recordQuestionView,
+  saveQuestionVote,
   updateDraft,
 } from "./api";
-import type { Answer, User } from "./api";
+import type { Answer, QuestionVote, User, VoteValue } from "./api";
+import { createTagLink } from "./directory";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -30,6 +34,13 @@ const editTitleInput = document.querySelector<HTMLInputElement>("#edit-question-
 const editBodyInput = document.querySelector<HTMLTextAreaElement>("#edit-question-body")!;
 const saveQuestionButton = document.querySelector<HTMLButtonElement>("#save-question")!;
 const cancelEditButton = document.querySelector<HTMLButtonElement>("#cancel-edit")!;
+const questionScore = document.querySelector<HTMLElement>("#question-score")!;
+const questionViews = document.querySelector<HTMLElement>("#question-views")!;
+const voteActions = document.querySelector<HTMLElement>("#vote-actions")!;
+const loginToVote = document.querySelector<HTMLAnchorElement>("#login-to-vote")!;
+const upvoteButton = document.querySelector<HTMLButtonElement>("#upvote")!;
+const downvoteButton = document.querySelector<HTMLButtonElement>("#downvote")!;
+const voteStatus = document.querySelector<HTMLElement>("#vote-status")!;
 
 const answersSection = document.querySelector<HTMLElement>("#answers-section")!;
 const answersHeading = document.querySelector<HTMLElement>("#answers-heading")!;
@@ -43,9 +54,13 @@ const answerSubmitButton = document.querySelector<HTMLButtonElement>("#answer-su
 
 const questionId = new URLSearchParams(window.location.search).get("id")?.trim() ?? "";
 let currentUser: User | null = null;
+let currentVote: VoteValue = 0;
 
 function setAuthState(user: User | null) {
   currentUser = user;
+  voteActions.hidden = !user;
+  loginToVote.hidden = !!user;
+  voteStatus.textContent = "";
 
   if (user) {
     accountPill.hidden = false;
@@ -80,13 +95,69 @@ function renderTags(tags: string[]) {
   tagList.className = "tag-list";
 
   for (const tag of tags) {
-    const badge = document.createElement("span");
-    badge.className = "tag-badge";
-    badge.textContent = tag;
-    tagList.append(badge);
+    tagList.append(createTagLink(tag));
   }
 
   questionBody.after(tagList);
+}
+
+function renderVote(vote: QuestionVote) {
+  currentVote = vote.value;
+  questionScore.textContent = String(vote.score);
+  upvoteButton.setAttribute("aria-pressed", String(currentVote === 1));
+  downvoteButton.setAttribute("aria-pressed", String(currentVote === -1));
+}
+
+function disableVoteButtons(disabled: boolean) {
+  upvoteButton.disabled = disabled;
+  downvoteButton.disabled = disabled;
+}
+
+async function loadVote(user: User) {
+  voteStatus.textContent = "Loading your vote…";
+  try {
+    const vote = await getQuestionVote(questionId);
+    if (currentUser !== user) return;
+    renderVote(vote);
+    voteStatus.textContent = "";
+    disableVoteButtons(false);
+  } catch (error) {
+    if (currentUser !== user) return;
+    voteStatus.textContent = error instanceof Error ? error.message : "Could not load your vote.";
+  }
+}
+
+async function voteForQuestion(direction: 1 | -1) {
+  const user = currentUser;
+  if (!user) return;
+
+  const value = currentVote === direction ? 0 : direction;
+  disableVoteButtons(true);
+  voteStatus.textContent = "Saving vote…";
+
+  try {
+    const vote = await saveQuestionVote(questionId, value);
+    if (currentUser !== user) return;
+    renderVote(vote);
+    voteStatus.textContent = vote.value === 0 ? "Vote removed." : "Vote saved.";
+  } catch (error) {
+    if (currentUser !== user) return;
+    if (error instanceof ApiError && error.status === 401) {
+      setAuthState(null);
+    }
+    voteStatus.textContent = error instanceof Error ? error.message : "Could not save your vote.";
+  } finally {
+    disableVoteButtons(false);
+  }
+}
+
+async function countView() {
+  try {
+    const { viewCount } = await recordQuestionView(questionId);
+    questionViews.textContent = String(viewCount);
+  } catch {
+    // Keep the last recorded view count if this visit could not be recorded.
+  }
 }
 
 function renderAnswers(answers: Answer[]) {
@@ -155,6 +226,8 @@ async function loadThread() {
   questionMeta.textContent = `Asked by ${question.authorEmail} on ${question.createdAt}`;
   questionBody.textContent = question.body;
   questionActions.hidden = currentUser?.email !== question.authorEmail;
+  questionScore.textContent = String(question.score);
+  questionViews.textContent = String(question.viewCount);
 
   renderTags(question.tags ?? []);
   renderAnswers(answers);
@@ -163,7 +236,12 @@ async function loadThread() {
   answersSection.hidden = false;
   replySection.hidden = false;
   status.textContent = "";
+  void countView();
+  if (currentUser) void loadVote(currentUser);
 }
+
+upvoteButton.addEventListener("click", () => void voteForQuestion(1));
+downvoteButton.addEventListener("click", () => void voteForQuestion(-1));
 
 editQuestionButton.addEventListener("click", () => {
   editTitleInput.value = questionTitle.textContent ?? "";

@@ -4,12 +4,13 @@ import {
   createDraft,
   getAiUsage,
   getCurrentUser,
-  getDrafts,
+  getQuestions,
   logout,
   requestAiAssist,
 } from "./api";
 import type { AiSuggestion, User } from "./api";
 import { loadAdminDashboard, resetAdminDashboard } from "./admin";
+import { createTagLink, loadTags, loadUsers } from "./directory";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -20,7 +21,14 @@ const accountPill = document.querySelector<HTMLElement>(".account-pill")!;
 const loginOpenButton = document.querySelector<HTMLAnchorElement>("#login-open-button")!;
 
 const questionsList = document.querySelector<HTMLElement>("#questions-list")!;
+const tagsList = document.querySelector<HTMLElement>("#tags-list")!;
+const usersList = document.querySelector<HTMLElement>("#users-list")!;
+const questionSort = document.querySelector<HTMLSelectElement>("#question-sort")!;
+const clearTag = document.querySelector<HTMLAnchorElement>("#clear-tag")!;
+const workspaceTitle = document.querySelector<HTMLElement>("#workspace-title")!;
 const askQuestionButton = document.querySelector<HTMLAnchorElement>("#ask-question-button")!;
+const pageQuery = new URLSearchParams(window.location.search);
+const selectedTag = pageQuery.get("tag") ?? "";
 
 const usageBadge = document.querySelector<HTMLElement>("#usage-badge")!;
 const aiForm = document.querySelector<HTMLFormElement>("#ai-form")!;
@@ -34,30 +42,46 @@ const saveDraftButton = document.querySelector<HTMLButtonElement>("#save-draft-b
 
 const adminNavButton = document.querySelector<HTMLButtonElement>("#admin-nav-button")!;
 const navTabs = document.querySelectorAll<HTMLButtonElement>(".nav-tab");
-const tabPanels: Record<string, HTMLElement> = {
+const tabPanels = {
   assistant: document.querySelector<HTMLElement>("#tab-assistant")!,
   drafts: document.querySelector<HTMLElement>("#tab-drafts")!,
   admin: document.querySelector<HTMLElement>("#tab-admin")!,
+  tags: document.querySelector<HTMLElement>("#tab-tags")!,
+  users: document.querySelector<HTMLElement>("#tab-users")!,
+};
+type TabName = keyof typeof tabPanels;
+
+const tabTitles: Record<TabName, string> = {
+  drafts: selectedTag ? `Questions tagged ${selectedTag}` : "Questions",
+  assistant: "Questions",
+  admin: "Questions",
+  tags: "Tags",
+  users: "Users",
 };
 
 let latestSuggestion: AiSuggestion | null = null;
 let currentUser: User | null = null;
+let questionLoad = 0;
+
+clearTag.hidden = !selectedTag;
 
 function redirectToLogin(notice: "login-required" | "expired" = "login-required") {
   window.location.href = `./auth.html?notice=${notice}`;
 }
 
 async function loadPublicQuestions() {
+  const load = ++questionLoad;
   questionsList.textContent = "Loading questions…";
 
   try {
-    const { questions } = await getDrafts();
+    const { questions } = await getQuestions(questionSort.value, selectedTag);
+    if (load !== questionLoad) return;
     questionsList.replaceChildren();
 
     if (questions.length === 0) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "No questions yet. Be the first to ask one!";
+      empty.textContent = selectedTag ? "No questions have this tag." : "No questions yet. Be the first to ask one!";
       questionsList.append(empty);
       return;
     }
@@ -84,31 +108,24 @@ async function loadPublicQuestions() {
         const tagList = document.createElement("div");
         tagList.className = "tag-list";
         for (const tag of tags) {
-          const badge = document.createElement("span");
-          badge.className = "tag-badge";
-          badge.textContent = tag;
-          tagList.append(badge);
+          tagList.append(createTagLink(tag));
         }
         card.append(tagList);
       }
 
-      const footer = document.createElement("p");
-      footer.style.marginTop = "12px";
-      const viewLink = document.createElement("a");
-      viewLink.href = `./question.html?id=${encodeURIComponent(question.id)}`;
-      viewLink.className = "link-button";
-      footer.append(viewLink);
-
-      card.append(footer);
+      const metrics = document.createElement("p");
+      metrics.className = "muted question-metrics";
+      metrics.textContent = `Score: ${question.score} · Answers: ${question.answerCount} · Views: ${question.viewCount}`;
+      card.append(metrics);
       questionsList.append(card);
     }
   } catch (error) {
-    questionsList.textContent = "";
-    showError(error);
+    if (load !== questionLoad) return;
+    questionsList.textContent = error instanceof Error ? error.message : "Could not load questions.";
   }
 }
 
-function setActiveTab(tabName: "assistant" | "drafts" | "admin") {
+function setActiveTab(tabName: TabName) {
   if (tabName === "admin" && currentUser?.role !== "admin") {
     return;
   }
@@ -130,12 +147,25 @@ function setActiveTab(tabName: "assistant" | "drafts" | "admin") {
   for (const [name, panel] of Object.entries(tabPanels)) {
     panel.hidden = name !== tabName;
   }
+  workspaceTitle.textContent = tabTitles[tabName];
 
   if (tabName === "drafts") {
     void loadPublicQuestions();
   } else if (tabName === "admin") {
     void loadAdminDashboard();
+  } else if (tabName === "tags") {
+    void loadTags(tagsList);
+  } else if (tabName === "users") {
+    void loadUsers(usersList);
   }
+}
+
+function openingTab(user: User | null): TabName {
+  if (selectedTag) return "drafts";
+  const tab = pageQuery.get("tab");
+  if (tab === "tags" || tab === "users") return tab;
+  if (tab === "questions") return "drafts";
+  return user?.role === "admin" ? "admin" : "drafts";
 }
 
 function showGuestView(message = "") {
@@ -154,7 +184,7 @@ function showGuestView(message = "") {
   askQuestionButton.textContent = "Log in to ask a question";
   userEmail.textContent = "";
 
-  setActiveTab("drafts");
+  setActiveTab(openingTab(null));
   status.textContent = message;
 }
 
@@ -176,7 +206,7 @@ function showWorkspace(user: User) {
   userRole.textContent = user.role === "admin" ? "Admin" : "User";
   adminNavButton.hidden = user.role !== "admin";
 
-  setActiveTab(user.role === "admin" ? "admin" : "drafts");
+  setActiveTab(openingTab(user));
   status.textContent = "";
 
   void getAiUsage()
@@ -196,11 +226,13 @@ function showError(error: unknown) {
 for (const button of navTabs) {
   button.addEventListener("click", () => {
     const tab = button.dataset.tab;
-    if (tab === "assistant" || tab === "drafts" || tab === "admin") {
+    if (tab === "assistant" || tab === "drafts" || tab === "admin" || tab === "tags" || tab === "users") {
       setActiveTab(tab);
     }
   });
 }
+
+questionSort.addEventListener("change", () => void loadPublicQuestions());
 
 aiForm.addEventListener("submit", async (event) => {
   event.preventDefault();

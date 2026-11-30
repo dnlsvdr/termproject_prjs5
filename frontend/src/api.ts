@@ -33,6 +33,15 @@ export interface QuestionDetail {
   tags: string[];
   createdAt: string;
   authorEmail: string;
+  score: number;
+  viewCount: number;
+}
+
+export type VoteValue = -1 | 0 | 1;
+
+export interface QuestionVote {
+  score: number;
+  value: VoteValue;
 }
 
 export interface Answer {
@@ -45,7 +54,7 @@ export interface Answer {
 async function request<T>(
   path: string,
   body?: Record<string, unknown>,
-  method: "GET" | "POST" | "PATCH" | "DELETE" =
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" =
     body === undefined ? "GET" : "POST",
 ): Promise<T> {
   const options: RequestInit = {
@@ -117,8 +126,24 @@ export interface Draft {
   tags: string[];
 }
 
-export function getDrafts() {
-  return request<{ questions: Draft[] }>("/questions");
+interface QuestionSummary extends Draft {
+  score: number;
+  answerCount: number;
+  viewCount: number;
+}
+
+export function getQuestions(sort: string, tag: string) {
+  const query = new URLSearchParams({ sort });
+  if (tag) query.set("tag", tag);
+  return request<{ questions: QuestionSummary[] }>(`/questions?${query}`);
+}
+
+export function getTags() {
+  return request<{ tags: { name: string; questionCount: number }[] }>("/tags");
+}
+
+export function getUsers() {
+  return request<{ users: { displayName: string; role: User["role"]; joinedOn: string }[] }>("/users");
 }
 
 export function createDraft(title: string, body: string, tags: string[] = []) {
@@ -164,4 +189,16 @@ export function createAnswer(questionId: string, body: string) {
     `/questions/${encodeURIComponent(questionId)}/answers`,
     { body },
   );
+}
+
+export function recordQuestionView(id: string) {
+  return request<{ viewCount: number }>(`/questions/${encodeURIComponent(id)}/views`, {});
+}
+
+export function getQuestionVote(id: string) {
+  return request<QuestionVote>(`/questions/${encodeURIComponent(id)}/vote`);
+}
+
+export function saveQuestionVote(id: string, value: VoteValue) {
+  return request<QuestionVote>(`/questions/${encodeURIComponent(id)}/vote`, { value }, "PUT");
 }

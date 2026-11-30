@@ -9,6 +9,7 @@ import { createAdminRouter } from "./admin.js";
 import { createAuthRouter } from "./auth.js";
 import { createQuestionsRouter } from "./questions.js";
 import { createAiRouter } from "./ai.js";
+import { createDirectoryRouter } from "./directory.js";
 
 export async function createApp(pool: Pool, config: Config) {
   const app = express();
@@ -22,7 +23,7 @@ export async function createApp(pool: Pool, config: Config) {
     cors({
       origin: config.CLIENT_ORIGIN,
       credentials: true,
-      methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-Requested-With"],
     }),
   );
@@ -78,6 +79,7 @@ export async function createApp(pool: Pool, config: Config) {
   api.use("/admin", auth.authenticate, createAdminRouter(pool));
   api.use("/questions", createQuestionsRouter(pool, auth.authenticate));
   api.use("/ai", auth.authenticate, createAiRouter(pool, config));
+  api.use(createDirectoryRouter(pool));
 
   app.use("/api/v1", api);
 

@@ -25,6 +25,8 @@
               >
                 Questions
               </button>
+              <button type="button" class="nav-tab" data-tab="tags">Tags</button>
+              <button type="button" class="nav-tab" data-tab="users">Users</button>
               <button type="button" class="nav-tab" data-tab="assistant">
                 Ask AI
               </button>
@@ -62,7 +64,17 @@
 
           <!-- Public Questions Feed -->
           <section id="tab-drafts" class="panel workspace-panel">
+            <a id="clear-tag" class="link-button" href="./?tab=questions" hidden>Clear tag filter</a>
             <div class="panel-header">
+              <div>
+                <label for="question-sort">Sort questions</label>
+                <select id="question-sort">
+                  <option value="newest">Newest</option>
+                  <option value="votes">Most votes</option>
+                  <option value="answers">Most answers</option>
+                  <option value="views">Most views</option>
+                </select>
+              </div>
               <a
                 id="ask-question-button"
                 class="secondary"
@@ -73,6 +85,14 @@
             </div>
 
             <div id="questions-list"></div>
+          </section>
+
+          <section id="tab-tags" class="panel workspace-panel" hidden>
+            <div id="tags-list" class="tag-list" aria-live="polite"></div>
+          </section>
+
+          <section id="tab-users" class="panel workspace-panel" hidden>
+            <div id="users-list" aria-live="polite"></div>
           </section>
 
           <!-- AI assistant -->

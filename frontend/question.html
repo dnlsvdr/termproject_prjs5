@@ -43,6 +43,16 @@
             <p id="question-meta" class="muted"></p>
             <p id="question-body" class="pre-wrap" style="margin-top: 16px;"></p>
 
+            <p class="muted question-metrics">
+              Score: <span id="question-score"></span> · Views: <span id="question-views"></span>
+            </p>
+            <div id="vote-actions" class="question-actions" hidden>
+              <button id="upvote" class="secondary" type="button" aria-pressed="false" disabled>Upvote</button>
+              <button id="downvote" class="secondary" type="button" aria-pressed="false" disabled>Downvote</button>
+            </div>
+            <a id="login-to-vote" class="link-button" href="./auth.html?notice=login-required" hidden>Log in to vote</a>
+            <p id="vote-status" class="notice" role="status"></p>
+
             <div id="question-actions" class="question-actions" hidden>
               <button id="edit-question" class="secondary" type="button">Edit Question</button>
               <button id="delete-question" class="secondary" type="button">Delete Question</button>
