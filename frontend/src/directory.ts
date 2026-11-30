@@ -1,4 +1,8 @@
 import { getTags, getUsers } from "./api";
+import type { DirectoryMember } from "./api";
+import { directoryMessages } from "./messages";
+
+const joinDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
 export function createTagLink(tag: string) {
   const link = document.createElement("a");
@@ -28,24 +32,67 @@ export async function loadTags(list: HTMLElement) {
 }
 
 export async function loadUsers(list: HTMLElement) {
-  list.textContent = "Loading users…";
+  list.textContent = directoryMessages.loadingUsers;
   try {
     const { users } = await getUsers();
     list.replaceChildren();
     if (users.length === 0) {
-      list.textContent = "No users yet.";
+      list.textContent = directoryMessages.noUsers;
       return;
     }
 
     const members = document.createElement("ul");
+    members.className = "member-list";
     for (const user of users) {
-      const member = document.createElement("li");
-      const role = user.role === "admin" ? "Administrator" : "User";
-      member.textContent = `${user.displayName} · ${role} · Joined ${user.joinedOn}`;
-      members.append(member);
+      members.append(createMemberCard(user));
     }
     list.append(members);
   } catch (error) {
-    list.textContent = error instanceof Error ? error.message : "Could not load users.";
+    list.textContent = error instanceof Error ? error.message : directoryMessages.usersLoadError;
   }
+}
+
+function createMemberCard(user: DirectoryMember) {
+  const card = document.createElement("li");
+  card.className = "member-card";
+
+  const heading = document.createElement("div");
+  heading.className = "member-heading";
+  const name = document.createElement("h2");
+  name.textContent = user.displayName;
+  heading.append(name);
+
+  if (user.role === "admin") {
+    const badge = document.createElement("span");
+    badge.className = "admin-role admin-role--admin";
+    badge.textContent = "Administrator";
+    heading.append(badge);
+  }
+
+  const joined = document.createElement("p");
+  joined.className = "muted";
+  const date = document.createElement("time");
+  date.dateTime = user.joinedOn;
+  date.textContent = joinDateFormat.format(new Date(user.joinedOn));
+  joined.append("Joined ", date);
+
+  const stats = document.createElement("dl");
+  stats.className = "member-stats";
+  stats.append(
+    createMemberStat("Questions asked", user.questionCount),
+    createMemberStat("Questions answered", user.answeredQuestionCount),
+  );
+
+  card.append(heading, joined, stats);
+  return card;
+}
+
+function createMemberStat(label: string, value: number) {
+  const stat = document.createElement("div");
+  const term = document.createElement("dt");
+  term.textContent = label;
+  const count = document.createElement("dd");
+  count.textContent = value?.toLocaleString() ?? "—";
+  stat.append(term, count);
+  return stat;
 }

@@ -151,7 +151,15 @@ export function getTags() {
 }
 
 export function getUsers() {
-  return request<{ users: { displayName: string; role: User["role"]; joinedOn: string }[] }>("/users");
+  return request<{ users: DirectoryMember[] }>("/users");
+}
+
+export interface DirectoryMember {
+  displayName: string;
+  role: User["role"];
+  joinedOn: string;
+  questionCount: number;
+  answeredQuestionCount: number;
 }
 
 export function createDraft(title: string, body: string, tags: string[] = []) {

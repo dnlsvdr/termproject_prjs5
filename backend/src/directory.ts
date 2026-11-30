@@ -7,6 +7,14 @@ interface TagRow extends RowDataPacket {
   questionCount: number;
 }
 
+interface MemberRow extends RowDataPacket {
+  displayName: string;
+  role: "user" | "admin";
+  joinedOn: string;
+  questionCount: number;
+  answeredQuestionCount: number;
+}
+
 export function createDirectoryRouter(pool: Pool, trackUsage: RequestHandler) {
   const router = Router();
 
@@ -26,13 +34,22 @@ export function createDirectoryRouter(pool: Pool, trackUsage: RequestHandler) {
   });
 
   router.get("/users", trackUsage, async (_req, res) => {
-    const [users] = await pool.query<RowDataPacket[]>(`
-      SELECT CONCAT('Member ', LEFT(id, 8)) AS displayName,
-             role,
-             DATE_FORMAT(created_at, '%Y-%m-%d') AS joinedOn
-      FROM users
-      ORDER BY created_at DESC, id DESC
+    const [rows] = await pool.query<MemberRow[]>(`
+      SELECT CONCAT('Member ', LEFT(u.id, 8)) AS displayName,
+             u.role,
+             DATE_FORMAT(u.created_at, '%Y-%m-%d') AS joinedOn,
+             (SELECT COUNT(*) FROM questions AS q WHERE q.user_id = u.id) AS questionCount,
+             (SELECT COUNT(DISTINCT a.question_id) FROM answers AS a WHERE a.user_id = u.id) AS answeredQuestionCount
+      FROM users AS u
+      ORDER BY u.created_at DESC, u.id DESC
     `);
+    const users = rows.map((row) => ({
+      displayName: row.displayName,
+      role: row.role,
+      joinedOn: row.joinedOn,
+      questionCount: Number(row.questionCount),
+      answeredQuestionCount: Number(row.answeredQuestionCount),
+    }));
     res.json({ users });
   });
 

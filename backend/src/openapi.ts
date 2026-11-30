@@ -151,7 +151,17 @@ const paths = {
     }),
   },
   "/tags": { get: operation("List tags and their question counts", { tags: [{ name: "javascript", questionCount: 8 }] }) },
-  "/users": { get: operation("List public member information", { users: [{ displayName: "Member 93a9b86c", role: "user", joinedOn: "2026-11-29" }] }) },
+  "/users": {
+    get: operation("List public members and how many questions they asked and answered", {
+      users: [{
+        displayName: "Member 93a9b86c",
+        role: "user",
+        joinedOn: "2026-11-29",
+        questionCount: 3,
+        answeredQuestionCount: 8,
+      }],
+    }),
+  },
   "/ai/usage": { get: operation("Read your API consumption, including this call", { usageCount: 20 }, { session: true }) },
   "/ai/assist": {
     post: operation("Generate a question draft and guidance with AI", {
