@@ -25,9 +25,25 @@ export interface AiSuggestion {
   guidance: string;
 }
 
+export interface QuestionDetail {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  createdAt: string;
+  authorEmail: string;
+}
+
+export interface Answer {
+  id: string;
+  body: string;
+  createdAt?: string;
+  authorEmail: string;
+}
+
 async function request<T>(
   path: string,
-  body?: Record<string, string>,
+  body?: Record<string, unknown>,
   method: "GET" | "POST" | "PATCH" | "DELETE" =
     body === undefined ? "GET" : "POST",
 ): Promise<T> {
@@ -97,14 +113,15 @@ export interface Draft {
   id: string;
   title: string;
   body: string;
+  tags: string[];
 }
 
 export function getDrafts() {
   return request<{ questions: Draft[] }>("/api/questions");
 }
 
-export function createDraft(title: string, body: string) {
-  return request<{ question: Draft }>("/api/questions", { title, body });
+export function createDraft(title: string, body: string, tags: string[] = []) {
+  return request<{ question: Draft }>("/api/questions", { title, body, tags });
 }
 
 export function updateDraft(id: string, title: string, body: string) {
@@ -132,5 +149,18 @@ export function requestAiAssist(prompt: string) {
   return request<{ suggestion: AiSuggestion; usageCount: number }>(
     "/api/ai/assist",
     { prompt },
+  );
+}
+
+export function getQuestionById(id: string) {
+  return request<{ question: QuestionDetail; answers: Answer[] }>(
+    `/api/questions/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createAnswer(questionId: string, body: string) {
+  return request<{ answer: Answer }>(
+    `/api/questions/${encodeURIComponent(questionId)}/answers`,
+    { body },
   );
 }

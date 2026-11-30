@@ -4,26 +4,23 @@ import {
   createDraft,
   getAiUsage,
   getCurrentUser,
-  login,
+  getDrafts,
   logout,
-  register,
   requestAiAssist,
 } from "./api";
 import type { AiSuggestion, User } from "./api";
 import { loadAdminDashboard, resetAdminDashboard } from "./admin";
 
-const authView = document.querySelector<HTMLElement>("#auth-view")!;
-const workspaceView = document.querySelector<HTMLElement>("#workspace-view")!;
-const form = document.querySelector<HTMLFormElement>("#auth-form")!;
-const title = document.querySelector<HTMLElement>("#form-title")!;
-const emailInput = document.querySelector<HTMLInputElement>("#email")!;
-const passwordInput = document.querySelector<HTMLInputElement>("#password")!;
-const submitButton = document.querySelector<HTMLButtonElement>("#submit-button")!;
-const switchButton = document.querySelector<HTMLButtonElement>("#switch-mode")!;
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
 const userRole = document.querySelector<HTMLElement>("#user-role")!;
+const userInitial = document.querySelector<HTMLElement>("#user-initial")!;
 const status = document.querySelector<HTMLElement>("#status")!;
+const accountPill = document.querySelector<HTMLElement>(".account-pill")!;
+const loginOpenButton = document.querySelector<HTMLAnchorElement>("#login-open-button")!;
+
+const questionsList = document.querySelector<HTMLElement>("#questions-list")!;
+const askQuestionButton = document.querySelector<HTMLAnchorElement>("#ask-question-button")!;
 
 const usageBadge = document.querySelector<HTMLElement>("#usage-badge")!;
 const aiForm = document.querySelector<HTMLFormElement>("#ai-form")!;
@@ -35,12 +32,6 @@ const aiRefinedBody = document.querySelector<HTMLElement>("#ai-refined-body")!;
 const aiGuidance = document.querySelector<HTMLElement>("#ai-guidance")!;
 const saveDraftButton = document.querySelector<HTMLButtonElement>("#save-draft-button")!;
 
-let latestSuggestion: AiSuggestion | null = null;
-
-const formIntro = document.querySelector<HTMLElement>("#form-intro")!;
-const switchLabel = document.querySelector<HTMLElement>("#switch-label")!;
-const userInitial = document.querySelector<HTMLElement>("#user-initial")!;
-const workspaceIntro = document.querySelector<HTMLElement>("#workspace-intro")!;
 const adminNavButton = document.querySelector<HTMLButtonElement>("#admin-nav-button")!;
 const navTabs = document.querySelectorAll<HTMLButtonElement>(".nav-tab");
 const tabPanels: Record<string, HTMLElement> = {
@@ -49,12 +40,81 @@ const tabPanels: Record<string, HTMLElement> = {
   admin: document.querySelector<HTMLElement>("#tab-admin")!,
 };
 
-let mode: "login" | "register" = "login";
+let latestSuggestion: AiSuggestion | null = null;
 let currentUser: User | null = null;
 
+function redirectToLogin(notice: "login-required" | "expired" = "login-required") {
+  window.location.href = `/auth.html?notice=${notice}`;
+}
+
+async function loadPublicQuestions() {
+  questionsList.textContent = "Loading questions…";
+
+  try {
+    const { questions } = await getDrafts();
+    questionsList.replaceChildren();
+
+    if (questions.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No questions yet. Be the first to ask one!";
+      questionsList.append(empty);
+      return;
+    }
+
+    for (const question of questions) {
+      const card = document.createElement("article");
+      card.className = "panel workspace-panel";
+
+      const heading = document.createElement("h3");
+      const link = document.createElement("a");
+      link.href = `/question.html?id=${encodeURIComponent(question.id)}`;
+      link.className = "question-link";
+      link.textContent = question.title;
+      heading.append(link);
+
+      const body = document.createElement("p");
+      body.className = "pre-wrap";
+      body.textContent = question.body;
+
+      card.append(heading, body);
+
+      const tags = question.tags ?? [];
+      if (tags.length > 0) {
+        const tagList = document.createElement("div");
+        tagList.className = "tag-list";
+        for (const tag of tags) {
+          const badge = document.createElement("span");
+          badge.className = "tag-badge";
+          badge.textContent = tag;
+          tagList.append(badge);
+        }
+        card.append(tagList);
+      }
+
+      const footer = document.createElement("p");
+      footer.style.marginTop = "12px";
+      const viewLink = document.createElement("a");
+      viewLink.href = `/question.html?id=${encodeURIComponent(question.id)}`;
+      viewLink.className = "link-button";
+      footer.append(viewLink);
+
+      card.append(footer);
+      questionsList.append(card);
+    }
+  } catch (error) {
+    questionsList.textContent = "";
+    showError(error);
+  }
+}
 
 function setActiveTab(tabName: "assistant" | "drafts" | "admin") {
   if (tabName === "admin" && currentUser?.role !== "admin") {
+    return;
+  }
+
+  if (tabName === "assistant" && !currentUser) {
+    redirectToLogin("login-required");
     return;
   }
 
@@ -71,40 +131,30 @@ function setActiveTab(tabName: "assistant" | "drafts" | "admin") {
     panel.hidden = name !== tabName;
   }
 
-  if (tabName === "admin") {
+  if (tabName === "drafts") {
+    void loadPublicQuestions();
+  } else if (tabName === "admin") {
     void loadAdminDashboard();
   }
 }
 
-function showForm(nextMode: "login" | "register", message = "") {
-  mode = nextMode;
+function showGuestView(message = "") {
   currentUser = null;
+  latestSuggestion = null;
+  aiResult.hidden = true;
+  aiPromptInput.value = "";
   resetAdminDashboard();
-  const registering = mode === "register";
 
-  workspaceView.hidden = true;
-  authView.hidden = false;
-  userEmail.textContent = "";
+  accountPill.hidden = true;
+  logoutButton.hidden = true;
+  loginOpenButton.hidden = false;
   adminNavButton.hidden = true;
 
-  title.textContent = registering ? "Create your account" : "Welcome back";
-  formIntro.textContent = registering
-    ? "It takes less than a minute."
-    : "Log in to your account.";
+  askQuestionButton.href = "/auth.html?notice=login-required";
+  askQuestionButton.textContent = "Log in to ask a question";
+  userEmail.textContent = "";
 
-  submitButton.textContent = registering ? "Create account" : "Log in";
-  switchLabel.textContent = registering ? "Already have an account?" : "New here?";
-  switchButton.textContent = registering ? "Log in" : "Create an account";
-
-  passwordInput.value = "";
-  passwordInput.minLength = registering ? 12 : 1;
-  passwordInput.autocomplete = registering ? "new-password" : "current-password";
-
-  passwordInput.placeholder = registering
-  ? "Create a password"
-  : "Enter your password";
-
-  formIntro.after(status);
+  setActiveTab("drafts");
   status.textContent = message;
 }
 
@@ -114,18 +164,19 @@ function showWorkspace(user: User) {
   aiResult.hidden = true;
   aiPromptInput.value = "";
 
-  authView.hidden = true;
-  workspaceView.hidden = false;
+  accountPill.hidden = false;
+  logoutButton.hidden = false;
+  loginOpenButton.hidden = true;
+
+  askQuestionButton.href = "/ask.html";
+  askQuestionButton.textContent = "Ask a Question";
 
   userEmail.textContent = user.email;
   userInitial.textContent = user.email.charAt(0).toUpperCase();
   userRole.textContent = user.role === "admin" ? "Admin" : "User";
-workspaceIntro.textContent = "";
   adminNavButton.hidden = user.role !== "admin";
-  passwordInput.value = "";
 
-  setActiveTab(user.role === "admin" ? "admin" : "assistant");
-  workspaceIntro.after(status);
+  setActiveTab(user.role === "admin" ? "admin" : "drafts");
   status.textContent = "";
 
   void getAiUsage()
@@ -151,40 +202,13 @@ for (const button of navTabs) {
   });
 }
 
-switchButton.addEventListener("click", () => {
-  showForm(mode === "login" ? "register" : "login");
-});
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
-  submitButton.disabled = true;
-  switchButton.disabled = true;
-  status.textContent = mode === "register" ? "Creating account…" : "Logging in…";
-
-  try {
-    if (mode === "register") {
-      await register(email, password);
-      showForm("login", "Account created. Enter your password to log in.");
-      passwordInput.focus();
-    } else {
-      await login(email, password);
-      const { user } = await getCurrentUser();
-      showWorkspace(user);
-    }
-  } catch (error) {
-    showError(error);
-  } finally {
-    submitButton.disabled = false;
-    switchButton.disabled = false;
-  }
-});
-
 aiForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+
+  if (!currentUser) {
+    redirectToLogin("login-required");
+    return;
+  }
 
   const prompt = aiPromptInput.value.trim();
   if (!prompt) return;
@@ -203,10 +227,14 @@ aiForm.addEventListener("submit", async (event) => {
 
     aiResult.hidden = false;
     saveDraftButton.disabled = false;
-    saveDraftButton.textContent = "Save Refined Question to Drafts";
+    saveDraftButton.textContent = "Post Refined Question";
     status.textContent = "";
   } catch (error) {
-    showError(error);
+    if (error instanceof ApiError && error.status === 401) {
+      redirectToLogin("expired");
+    } else {
+      showError(error);
+    }
   } finally {
     aiSubmitButton.disabled = false;
   }
@@ -215,6 +243,11 @@ aiForm.addEventListener("submit", async (event) => {
 saveDraftButton.addEventListener("click", async () => {
   if (!latestSuggestion) return;
 
+  if (!currentUser) {
+    redirectToLogin("login-required");
+    return;
+  }
+
   saveDraftButton.disabled = true;
 
   try {
@@ -222,11 +255,16 @@ saveDraftButton.addEventListener("click", async () => {
       latestSuggestion.suggestedTitle,
       latestSuggestion.refinedBody,
     );
-    saveDraftButton.textContent = "Saved to Drafts";
-    status.textContent = "Refined question saved to your drafts.";
+    saveDraftButton.textContent = "Posted";
+    status.textContent = "Refined question posted.";
+    void loadPublicQuestions();
   } catch (error) {
     saveDraftButton.disabled = false;
-    showError(error);
+    if (error instanceof ApiError && error.status === 401) {
+      redirectToLogin("expired");
+    } else {
+      showError(error);
+    }
   }
 });
 
@@ -235,10 +273,10 @@ logoutButton.addEventListener("click", async () => {
 
   try {
     await logout();
-    showForm("login", "You’re logged out.");
+    showGuestView("You’re logged out.");
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      showForm("login", "Your session has ended. Log in again.");
+      showGuestView("Your session has ended.");
     } else {
       showError(error);
     }
@@ -252,9 +290,8 @@ async function restoreSession() {
     const { user } = await getCurrentUser();
     showWorkspace(user);
   } catch (error) {
-    showForm("login");
+    showGuestView();
 
-    // A first-time visitor has no session yet.
     if (!(error instanceof ApiError && error.status === 401)) {
       showError(error);
     }

@@ -1,12 +1,15 @@
 import { readConfig } from "./config.js";
 import { createPool } from "./db.js";
 import { createApp } from "./app.js";
+import { runMigrations } from "./migrate.js"
 
 const config = readConfig();
 const pool = createPool(config);
 
 try {
   await pool.query("SELECT 1");
+  await runMigrations(pool);
+  
 
   const app = await createApp(pool, config);
 

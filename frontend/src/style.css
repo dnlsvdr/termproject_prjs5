@@ -44,7 +44,7 @@ button:disabled {
   min-height: 100vh;
 }
 
-.app:has(#workspace-view[hidden]) {
+.app.auth-page {
   display: grid;
   place-items: center;
   padding: 24px 16px;
@@ -144,6 +144,8 @@ input {
 }
 
 .secondary {
+  display: inline-block;
+  text-decoration: none;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 7px 12px;
@@ -185,11 +187,11 @@ input {
 }
 
 .topbar {
-  background: #fff;
+  background: #28564c;
   border-bottom: 1px solid var(--border);
   position: sticky;
-top: 0;
-z-index: 10;
+  top: 0;
+  z-index: 10;
 }
 
 .topbar-inner,
@@ -231,15 +233,100 @@ z-index: 10;
   border-radius: 50%;
 }
 
+.question-link {
+  color: var(--green);
+  text-decoration: none;
+}
+
+.question-link:hover {
+  text-decoration: underline;
+}
+
+.tag-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tag-input-row input {
+  flex: 1;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e5efec;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tag-remove {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1;
+}
+
 .workspace-content {
   padding-block: 36px 56px;
 }
 
-.header-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+.topbar :focus-visible {
+  outline-color: #fff;
+}
+
+.header-nav>.nav-tab {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #e5efec;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.header-nav>.nav-tab:hover:not([aria-current="page"]) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.header-nav>.nav-tab[aria-current="page"] {
+  background: #fff;
+  color: var(--green);
+}
+
+.header-nav>.nav-tab {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #e5efec;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.header-nav>.nav-tab:hover:not([aria-current="page"]) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.header-nav>.nav-tab[aria-current="page"] {
+  background: #fff;
+  color: var(--green);
 }
 
 @media (max-width: 760px) {
@@ -271,7 +358,7 @@ z-index: 10;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--muted);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
 }

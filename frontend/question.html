@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title> Q2AQuestions</title>
+  </head>
+
+  <body>
+    <main class="app">
+      <section id="workspace-view">
+        <header class="topbar">
+          <div class="topbar-inner">
+            <a class="brand" href="/">
+              <img src="./src/assets/q2a-logo.png" alt="q2a-logo" />
+            </a>
+
+            <div class="account">
+              <div class="account-pill" hidden>
+                <span id="user-initial" aria-hidden="true"></span>
+                <strong id="user-email"></strong>
+                <span id="user-role" class="muted"></span>
+              </div>
+              <a id="login-open-button" class="secondary" href="/auth.html">
+                Log in
+              </a>
+              <button id="logout-button" class="secondary" type="button" hidden>
+                Log out
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="workspace-content">
+          <p>
+            <a href="/" class="link-button">Back to all questions</a>
+          </p>
+
+          <p id="status" class="notice" role="status"></p>
+
+          <article id="question-panel" class="panel workspace-panel" hidden>
+            <h1 id="question-title"></h1>
+            <p id="question-meta" class="muted"></p>
+            <p id="question-body" class="pre-wrap" style="margin-top: 16px;"></p>
+          </article>
+
+          <section id="answers-section" class="panel workspace-panel" hidden>
+            <h2 id="answers-heading">Answers</h2>
+            <div id="answers-list"></div>
+          </section>
+
+          <section id="reply-section" class="panel workspace-panel" hidden>
+            <h2>Your Answer</h2>
+
+            <div id="guest-answer-prompt">
+              <p class="muted" style="margin-bottom: 12px;">
+                Want to help answer this question? Log in to post an answer.
+              </p>
+              <a class="secondary" href="/auth.html?notice=login-required">
+                Log in to answer
+              </a>
+            </div>
+
+            <form id="answer-form" hidden>
+              <label for="answer-body">Write your answer</label>
+              <textarea
+                id="answer-body"
+                name="body"
+                rows="5"
+                minlength="1"
+                maxlength="4000"
+                placeholder="Share a clear explanation or solution..."
+                required
+              ></textarea>
+
+              <button id="answer-submit" class="primary" type="submit">
+                Post Answer
+              </button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/question.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Q2A Login</title>
+  </head>
+
+  <body>
+    <main class="app auth-page">
+      <section id="auth-view" class="auth-card panel">
+        <div class="brand">
+          <span>Question2Answer</span>
+        </div>
+
+        <h1 id="form-title">Welcome back</h1>
+        <p id="form-intro" class="muted">Log in to your account.</p>
+        <p id="status" class="notice" role="status"></p>
+
+        <form id="auth-form">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="Enter your email"
+            maxlength="254"
+            required
+          />
+
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            placeholder="Enter your password"
+            required
+          />
+
+          <button id="submit-button" class="primary" type="submit">
+            Log in
+          </button>
+        </form>
+
+        <p class="auth-switch">
+          <span id="switch-label">New here?</span>
+          <button id="switch-mode" class="link-button" type="button">
+            Create an account
+          </button>
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/auth.ts"></script>
+  </body>
+</html>

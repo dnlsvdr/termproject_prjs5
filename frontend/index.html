@@ -8,71 +8,25 @@
 
   <body>
     <main class="app">
-      <section id="auth-view" class="auth-card panel" hidden>
-        <div class="brand">
-          <span class="brand-icon" aria-hidden="true">Q2A</span>
-          <span>Q2A Question Assistant</span>
-        </div>
-
-        <h1 id="form-title">Welcome back</h1>
-        <p id="form-intro" class="muted">Log in to continue.</p>
-        <p id="status" class="notice" role="status">Checking your session…</p>
-
-        <form id="auth-form">
-          <label for="email">Email</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            placeholder="Enter your email"
-            maxlength="254"
-            required
-          />
-
-          <label for="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            maxlength="128"
-            placeholder="Enter your password"
-            required
-          />
-
-          <button id="submit-button" class="primary" type="submit">
-            Log in
-          </button>
-        </form>
-
-        <p class="auth-switch">
-          <span id="switch-label">New here?</span>
-          <button id="switch-mode" class="link-button" type="button">
-            Create an account
-          </button>
-        </p>
-      </section>
-
-      <section id="workspace-view" hidden>
+      <!-- Navbar -->
+      <section id="workspace-view">
         <header class="topbar">
           <div class="topbar-inner">
             <div class="brand">
-              <span class="brand-icon" aria-hidden="true">Q2A</span>
-              <span>Question Assistant</span>
+              <img src="./src/assets/q2a-logo.png" alt="q2a-logo" />
             </div>
 
             <nav class="header-nav" aria-label="Main navigation">
               <button
                 type="button"
                 class="nav-tab"
-                data-tab="assistant"
+                data-tab="drafts"
                 aria-current="page"
               >
-                Ask AI
+                Questions
               </button>
-              <button type="button" class="nav-tab" data-tab="drafts">
-                Drafts
+              <button type="button" class="nav-tab" data-tab="assistant">
+                Ask AI
               </button>
               <button
                 type="button"
@@ -86,12 +40,15 @@
             </nav>
 
             <div class="account">
-              <div class="account-pill">
+              <div class="account-pill" hidden>
                 <span id="user-initial" aria-hidden="true"></span>
                 <strong id="user-email"></strong>
                 <span id="user-role" class="muted"></span>
               </div>
-              <button id="logout-button" class="secondary" type="button">
+              <a id="login-open-button" class="secondary" href="/auth.html">
+                Log in
+              </a>
+              <button id="logout-button" class="secondary" type="button" hidden>
                 Log out
               </button>
             </div>
@@ -99,11 +56,27 @@
         </header>
 
         <div class="workspace-content">
-          <h1 id="workspace-title">Question Assistant</h1>
+          <h1 id="workspace-title">Questions</h1>
           <p id="workspace-intro" class="muted"></p>
+          <p id="status" class="notice" role="status"></p>
+
+          <!-- Public Questions Feed -->
+          <section id="tab-drafts" class="panel workspace-panel">
+            <div class="panel-header">
+              <a
+                id="ask-question-button"
+                class="secondary"
+                href="/auth.html?notice=login-required"
+              >
+                Log in to ask a question
+              </a>
+            </div>
+
+            <div id="questions-list"></div>
+          </section>
 
           <!-- AI assistant -->
-          <section id="tab-assistant" class="panel workspace-panel">
+          <section id="tab-assistant" class="panel workspace-panel" hidden>
             <div class="panel-header">
               <div>
                 <h2>AI Question Assistant</h2>
@@ -148,14 +121,9 @@
               </div>
 
               <button id="save-draft-button" class="secondary" type="button">
-                Save Refined Question to Drafts
+                Post Refined Question
               </button>
             </div>
-          </section>
-
-          <section id="tab-drafts" class="panel workspace-panel" hidden>
-            <h2>Saved Drafts</h2>
-            <p class="muted">Your saved question drafts will appear here.</p>
           </section>
 
           <section id="tab-admin" class="panel workspace-panel" hidden>

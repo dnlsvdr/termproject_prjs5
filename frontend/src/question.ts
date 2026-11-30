@@ -1,0 +1,207 @@
+import "./style.css";
+import {
+  ApiError,
+  createAnswer,
+  getCurrentUser,
+  getQuestionById,
+  logout,
+} from "./api";
+import type { Answer, User } from "./api";
+
+const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
+const userEmail = document.querySelector<HTMLElement>("#user-email")!;
+const userRole = document.querySelector<HTMLElement>("#user-role")!;
+const userInitial = document.querySelector<HTMLElement>("#user-initial")!;
+const accountPill = document.querySelector<HTMLElement>(".account-pill")!;
+const loginOpenButton = document.querySelector<HTMLAnchorElement>("#login-open-button")!;
+const status = document.querySelector<HTMLElement>("#status")!;
+
+const questionPanel = document.querySelector<HTMLElement>("#question-panel")!;
+const questionTitle = document.querySelector<HTMLElement>("#question-title")!;
+const questionMeta = document.querySelector<HTMLElement>("#question-meta")!;
+const questionBody = document.querySelector<HTMLElement>("#question-body")!;
+
+const answersSection = document.querySelector<HTMLElement>("#answers-section")!;
+const answersHeading = document.querySelector<HTMLElement>("#answers-heading")!;
+const answersList = document.querySelector<HTMLElement>("#answers-list")!;
+
+const replySection = document.querySelector<HTMLElement>("#reply-section")!;
+const guestAnswerPrompt = document.querySelector<HTMLElement>("#guest-answer-prompt")!;
+const answerForm = document.querySelector<HTMLFormElement>("#answer-form")!;
+const answerBodyInput = document.querySelector<HTMLTextAreaElement>("#answer-body")!;
+const answerSubmitButton = document.querySelector<HTMLButtonElement>("#answer-submit")!;
+
+const questionId = new URLSearchParams(window.location.search).get("id")?.trim() ?? "";
+let currentUser: User | null = null;
+
+function setAuthState(user: User | null) {
+  currentUser = user;
+
+  if (user) {
+    accountPill.hidden = false;
+    logoutButton.hidden = false;
+    loginOpenButton.hidden = true;
+
+    userEmail.textContent = user.email;
+    userInitial.textContent = user.email.charAt(0).toUpperCase();
+    userRole.textContent = user.role === "admin" ? "Admin" : "User";
+
+    guestAnswerPrompt.hidden = true;
+    answerForm.hidden = false;
+  } else {
+    accountPill.hidden = true;
+    logoutButton.hidden = true;
+    loginOpenButton.hidden = false;
+    userEmail.textContent = "";
+
+    guestAnswerPrompt.hidden = false;
+    answerForm.hidden = true;
+  }
+}
+
+function renderTags(tags: string[]) {
+  questionPanel.querySelector(".tag-list")?.remove();
+
+  if (tags.length === 0) return;
+
+  const tagList = document.createElement("div");
+  tagList.className = "tag-list";
+
+  for (const tag of tags) {
+    const badge = document.createElement("span");
+    badge.className = "tag-badge";
+    badge.textContent = tag;
+    tagList.append(badge);
+  }
+
+  questionBody.after(tagList);
+}
+
+function renderAnswers(answers: Answer[]) {
+  answersHeading.textContent =
+    answers.length === 1 ? "1 Answer" : `${answers.length} Answers`;
+  answersList.replaceChildren();
+
+  if (answers.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No answers yet. Be the first to answer!";
+    answersList.append(empty);
+    return;
+  }
+
+  for (const answer of answers) {
+    const item = document.createElement("article");
+    item.className = "ai-result";
+
+    const meta = document.createElement("p");
+    meta.className = "muted";
+    meta.style.marginBottom = "8px";
+    meta.textContent = answer.createdAt
+      ? `Answered by ${answer.authorEmail} on ${answer.createdAt}`
+      : `Answered by ${answer.authorEmail}`;
+
+    const body = document.createElement("p");
+    body.className = "pre-wrap";
+    body.textContent = answer.body;
+
+    item.append(meta, body);
+    answersList.append(item);
+  }
+}
+
+async function loadThread() {
+  if (!questionId) {
+    status.textContent = "No question ID was provided.";
+    return;
+  }
+
+  status.textContent = "Loading question…";
+
+  const [threadResult, userResult] = await Promise.allSettled([
+    getQuestionById(questionId),
+    getCurrentUser(),
+  ]);
+
+  if (userResult.status === "fulfilled") {
+    setAuthState(userResult.value.user);
+  } else {
+    setAuthState(null);
+  }
+
+  if (threadResult.status === "rejected") {
+    const err = threadResult.reason;
+    status.textContent =
+      err instanceof Error ? err.message : "Could not load question.";
+    return;
+  }
+
+  const { question, answers } = threadResult.value;
+
+  document.title = `${question.title} — Q2A Question Assistant`;
+  questionTitle.textContent = question.title;
+  questionMeta.textContent = `Asked by ${question.authorEmail} on ${question.createdAt}`;
+  questionBody.textContent = question.body;
+
+  renderTags(question.tags ?? []);
+  renderAnswers(answers);
+
+  questionPanel.hidden = false;
+  answersSection.hidden = false;
+  replySection.hidden = false;
+  status.textContent = "";
+}
+
+answerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    window.location.href = "/auth.html?notice=login-required";
+    return;
+  }
+
+  const body = answerBodyInput.value.trim();
+  if (!body) return;
+
+  answerSubmitButton.disabled = true;
+  status.textContent = "Posting answer…";
+
+  try {
+    await createAnswer(questionId, body);
+    answerBodyInput.value = "";
+    const { answers } = await getQuestionById(questionId);
+    renderAnswers(answers);
+    status.textContent = "Answer posted.";
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      window.location.href = "/auth.html?notice=expired";
+    } else {
+      status.textContent =
+        error instanceof Error ? error.message : "Failed to post answer.";
+    }
+  } finally {
+    answerSubmitButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+
+  try {
+    await logout();
+    setAuthState(null);
+    status.textContent = "You’re logged out.";
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      setAuthState(null);
+      status.textContent = "Your session has ended.";
+    } else {
+      status.textContent =
+        error instanceof Error ? error.message : "Failed to log out.";
+    }
+  } finally {
+    logoutButton.disabled = false;
+  }
+});
+
+void loadThread();

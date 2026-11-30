@@ -78,8 +78,7 @@ export async function createApp(pool: Pool, config: Config) {
 
   app.use(
     "/api/questions",
-    auth.authenticate,
-    createQuestionsRouter(pool),
+    createQuestionsRouter(pool, auth.authenticate),
   );
 
 app.use(

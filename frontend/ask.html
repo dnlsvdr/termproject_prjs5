@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ask a Question — Q2A Question Assistant</title>
+  </head>
+
+  <body>
+    <main class="app">
+      <section id="workspace-view">
+        <header class="topbar">
+          <div class="topbar-inner">
+            <a class="brand" href="/">
+              <img src="./src/assets/q2a-logo.png" alt="q2a-logo" />
+            </a>
+
+            <div class="account">
+              <div class="account-pill" hidden>
+                <span id="user-initial" aria-hidden="true"></span>
+                <strong id="user-email"></strong>
+                <span id="user-role" class="muted"></span>
+              </div>
+              <button id="logout-button" class="secondary" type="button" hidden>
+                Log out
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="workspace-content">
+          <p>
+            <a href="/" class="link-button">Back to all questions</a>
+          </p>
+
+          <h1>Ask a Question</h1>
+          <p class="muted">
+            Write a clear title, describe your problem, and add tags so others can find it.
+          </p>
+
+          <p id="status" class="notice" role="status">Checking your session…</p>
+
+          <section id="ask-panel" class="panel workspace-panel" hidden>
+            <form id="ask-form">
+              <label for="question-title">Question Title</label>
+              <input
+                id="question-title"
+                name="title"
+                type="text"
+                minlength="1"
+                maxlength="200"
+                placeholder="e.g. How do I configure CORS cookies between Vite and Express?"
+                required
+              />
+
+              <label for="question-body">Details</label>
+              <textarea
+                id="question-body"
+                name="body"
+                rows="6"
+                minlength="1"
+                maxlength="2000"
+                placeholder="Include what you tried, expected behavior, and any error messages..."
+                required
+              ></textarea>
+
+              <label for="tag-input">Tags (up to 5)</label>
+              <div class="tag-input-row">
+                <input
+                  id="tag-input"
+                  type="text"
+                  maxlength="30"
+                  placeholder="Type a tag and press Enter or comma (e.g. typescript, express)"
+                />
+                <button id="add-tag-button" class="secondary" type="button">
+                  Add tag
+                </button>
+              </div>
+              <span class="field-hint">
+                Lowercase letters, numbers, -, +, #, and . allowed. Press Enter or comma to add.
+              </span>
+              <div id="selected-tags" class="tag-list" aria-live="polite"></div>
+
+              <button id="question-submit" class="primary" type="submit">
+                Post Question
+              </button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/ask.ts"></script>
+  </body>
+</html>
