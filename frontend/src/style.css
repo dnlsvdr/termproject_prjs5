@@ -421,7 +421,12 @@ textarea {
   margin-bottom: 14px;
 }
 
+.api-usage {
+  margin: 14px 0;
+}
+
 .usage-badge {
+  display: inline-block;
   padding: 5px 11px;
   border-radius: 20px;
   background: #e5efec;
@@ -474,16 +479,12 @@ textarea {
 
 .admin-usage {
   margin: 18px 0 24px;
-  padding: 16px 20px;
-  border-radius: 10px;
-  background: linear-gradient(110deg, #1c473f, #2c6254);
-  color: #fff;
 }
 
 #admin-usage-total {
-  margin: 0;
-  font-size: clamp(21px, 3vw, 28px);
-  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 

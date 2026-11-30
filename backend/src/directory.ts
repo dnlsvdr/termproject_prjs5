@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 
 interface TagRow extends RowDataPacket {
@@ -6,10 +7,10 @@ interface TagRow extends RowDataPacket {
   questionCount: number;
 }
 
-export function createDirectoryRouter(pool: Pool) {
+export function createDirectoryRouter(pool: Pool, trackUsage: RequestHandler) {
   const router = Router();
 
-  router.get("/tags", async (_req, res) => {
+  router.get("/tags", trackUsage, async (_req, res) => {
     const [rows] = await pool.query<TagRow[]>(`
       SELECT t.name, COUNT(qt.question_id) AS questionCount
       FROM tags AS t
@@ -24,7 +25,7 @@ export function createDirectoryRouter(pool: Pool) {
     res.json({ tags });
   });
 
-  router.get("/users", async (_req, res) => {
+  router.get("/users", trackUsage, async (_req, res) => {
     const [users] = await pool.query<RowDataPacket[]>(`
       SELECT CONCAT('Member ', LEFT(id, 8)) AS displayName,
              role,

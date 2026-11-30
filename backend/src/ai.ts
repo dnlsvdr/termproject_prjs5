@@ -1,13 +1,8 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
-import type { Pool, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import type { Config } from "./config.js";
-import { recordApiUsage } from "./api-usage.js";
-
-interface UsageCountRow extends RowDataPacket {
-  total: number;
-}
 
 interface ChatCompletionResponse {
   choices?: Array<{
@@ -27,15 +22,7 @@ const aiSuggestionSchema = z.object({
   guidance: z.string().min(1).max(4000),
 });
 
-async function getUserUsageCount(pool: Pool, userId: string): Promise<number> {
-  const [rows] = await pool.execute<UsageCountRow[]>(
-    "SELECT COUNT(*) AS total FROM api_usage WHERE user_id = ?",
-    [userId],
-  );
-  return Number(rows[0]?.total ?? 0);
-}
-
-export function createAiRouter(pool: Pool, config: Config) {
+export function createAiRouter(config: Config, authenticate: RequestHandler, trackUsage: RequestHandler) {
   const router = Router();
 
   const aiLimiter = rateLimit({
@@ -49,14 +36,12 @@ export function createAiRouter(pool: Pool, config: Config) {
   });
 
   // GET /api/v1/ai/usage
-  router.get("/usage", async (_req, res) => {
-    const userId: string = res.locals.user.id;
-    const usageCount = await getUserUsageCount(pool, userId);
-    res.json({ usageCount });
+  router.get("/usage", trackUsage, authenticate, (_req, res) => {
+    res.json({ usageCount: res.locals.usageCount });
   });
 
   // POST /api/v1/ai/assist
-  router.post("/assist", aiLimiter, async (req, res) => {
+  router.post("/assist", trackUsage, authenticate, aiLimiter, async (req, res) => {
     const parsed = assistRequestSchema.safeParse(req.body);
 
     if (!parsed.success) {
@@ -66,7 +51,6 @@ export function createAiRouter(pool: Pool, config: Config) {
       return;
     }
 
-    const userId: string = res.locals.user.id;
     const endpointUrl = `${config.AI_API_BASE_URL.replace(/\/+$/, "")}/chat/completions`;
 
     let upstreamResponse: Response;
@@ -138,13 +122,9 @@ export function createAiRouter(pool: Pool, config: Config) {
       return;
     }
 
-    await recordApiUsage(pool, userId, "/api/v1/ai/assist", 200);
-
-    const usageCount = await getUserUsageCount(pool, userId);
-
     res.json({
       suggestion,
-      usageCount,
+      usageCount: res.locals.usageCount,
     });
   });
 

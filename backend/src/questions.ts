@@ -138,11 +138,11 @@ async function attachTags(
   }
 }
 
-export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) {
+export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler, trackUsage: RequestHandler) {
   const router = Router();
 
   // GET /api/v1/questions (Public)
-  router.get("/", async (req, res) => {
+  router.get("/", trackUsage, async (req, res) => {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       res.status(400).json({ error: "Choose a valid tag or question sort." });
@@ -191,7 +191,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
   });
 
   // GET /api/v1/questions/:id (Public - single question + tags + answers)
-  router.get("/:id", async (req, res) => {
+  router.get("/:id", trackUsage, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
     if (!idParsed.success) {
@@ -255,7 +255,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     });
   });
 
-  router.post("/:id/views", async (req, res) => {
+  router.post("/:id/views", trackUsage, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
     if (!idParsed.success) {
       res.status(400).json({ error: "Invalid question ID." });
@@ -280,7 +280,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     res.json({ viewCount: Number(row.viewCount) });
   });
 
-  router.get("/:id/vote", authenticate, async (req, res) => {
+  router.get("/:id/vote", trackUsage, authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
     if (!idParsed.success) {
       res.status(400).json({ error: "Invalid question ID." });
@@ -294,7 +294,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     res.json(vote);
   });
 
-  router.put("/:id/vote", authenticate, async (req, res) => {
+  router.put("/:id/vote", trackUsage, authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
     if (!idParsed.success) {
       res.status(400).json({ error: "Invalid question ID." });
@@ -333,7 +333,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
   });
 
   // POST /api/v1/questions (Requires login)
-  router.post("/", authenticate, async (req, res) => {
+  router.post("/", trackUsage, authenticate, async (req, res) => {
     const parsed = draftSchema.safeParse(req.body);
 
     if (!parsed.success) {
@@ -374,7 +374,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
   });
 
   // POST /api/v1/questions/:id/answers (Requires login)
-  router.post("/:id/answers", authenticate, async (req, res) => {
+  router.post("/:id/answers", trackUsage, authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
     if (!idParsed.success) {
@@ -423,7 +423,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
   });
 
   // PATCH /api/v1/questions/:id (Requires login)
-  router.patch("/:id", authenticate, async (req, res) => {
+  router.patch("/:id", trackUsage, authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
     if (!idParsed.success) {
@@ -468,7 +468,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
   });
 
   // DELETE /api/v1/questions/:id (Requires login)
-  router.delete("/:id", authenticate, async (req, res) => {
+  router.delete("/:id", trackUsage, authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
     if (!idParsed.success) {

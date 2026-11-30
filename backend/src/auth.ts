@@ -47,6 +47,7 @@ export const hashPassword = (password: string) =>
 export async function createAuthRouter(
   pool: Pool,
   config: Config,
+  trackUsage: RequestHandler,
 ) {
   const router = Router();
   const key = new TextEncoder().encode(config.JWT_SECRET);
@@ -77,11 +78,11 @@ export async function createAuthRouter(
     },
   });
 
-  const authenticate: RequestHandler = async (req, res, next) => {
+  const readSession: RequestHandler = async (req, res, next) => {
     const token: unknown = req.cookies?.[cookieName];
 
     if (typeof token !== "string") {
-      res.status(401).json({ error: "Please log in." });
+      next();
       return;
     }
 
@@ -104,9 +105,8 @@ export async function createAuthRouter(
       sessionId = payload.jti;
     } catch {
       res.clearCookie(cookieName, cookieOptions);
-      res.status(401).json({
-        error: "Session expired or invalid. Please log in.",
-      });
+      res.locals.sessionError = "Session expired or invalid. Please log in.";
+      next();
       return;
     }
 
@@ -125,7 +125,8 @@ export async function createAuthRouter(
 
     if (!user) {
       res.clearCookie(cookieName, cookieOptions);
-      res.status(401).json({ error: "Please log in again." });
+      res.locals.sessionError = "Please log in again.";
+      next();
       return;
     }
 
@@ -134,8 +135,16 @@ export async function createAuthRouter(
     next();
   };
 
+  const authenticate: RequestHandler = (_req, res, next) => {
+    if (!res.locals.user) {
+      res.status(401).json({ error: res.locals.sessionError ?? "Please log in." });
+      return;
+    }
+    next();
+  };
+
   // POST /api/v1/auth/register
-  router.post("/register", authLimiter, async (req, res) => {
+  router.post("/register", trackUsage, authLimiter, async (req, res) => {
     const parsed = credentialsSchema.safeParse(req.body);
 
     if (!parsed.success) {
@@ -177,7 +186,7 @@ export async function createAuthRouter(
   });
 
   // POST /api/v1/auth/login
-  router.post("/login", authLimiter, async (req, res) => {
+  router.post("/login", trackUsage, authLimiter, async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
 
     if (!parsed.success) {
@@ -245,12 +254,12 @@ export async function createAuthRouter(
   });
 
   // GET /api/v1/auth/me
-  router.get("/me", authenticate, (_req, res) => {
+  router.get("/me", trackUsage, authenticate, (_req, res) => {
     res.json({ user: res.locals.user });
   });
 
   // POST /api/v1/auth/logout
-  router.post("/logout", authenticate, async (_req, res) => {
+  router.post("/logout", trackUsage, authenticate, async (_req, res) => {
     await pool.execute(
       "DELETE FROM sessions WHERE id = ?",
       [res.locals.sessionId],
@@ -260,5 +269,5 @@ export async function createAuthRouter(
     res.json({ message: "Logged out." });
   });
 
-  return { router, authenticate };
+  return { router, readSession, authenticate, cookieName };
 }

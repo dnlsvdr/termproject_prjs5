@@ -61,6 +61,10 @@
           <h1 id="workspace-title">Questions</h1>
           <p id="workspace-intro" class="muted"></p>
           <p id="status" class="notice" role="status"></p>
+          <div id="api-usage" class="api-usage" aria-live="polite" hidden>
+            <span id="usage-badge" class="usage-badge"></span>
+            <p id="usage-warning" class="notice" hidden></p>
+          </div>
 
           <!-- Public Questions Feed -->
           <section id="tab-drafts" class="panel workspace-panel">
@@ -104,7 +108,6 @@
                   Describe a problem or rough question to generate a polished Q&amp;A post and preliminary answer.
                 </p>
               </div>
-              <span id="usage-badge" class="usage-badge">API calls: 0</span>
             </div>
 
             <form id="ai-form">
@@ -149,11 +152,23 @@
           <section id="tab-admin" class="panel workspace-panel" hidden>
             <h2>Administrator Dashboard</h2>
             <div class="admin-usage">
-              <h3>API usage</h3>
+              <h3>API endpoint statistics</h3>
               <p id="admin-usage-total" role="status"></p>
+              <div id="admin-endpoints-results" class="admin-table-wrap" hidden>
+                <table aria-label="API endpoint statistics">
+                  <thead>
+                    <tr>
+                      <th scope="col">Method</th>
+                      <th scope="col">Endpoint</th>
+                      <th scope="col">Total requests</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-endpoints"></tbody>
+                </table>
+              </div>
             </div>
 
-            <h3>Registered users</h3>
+            <h3>User API consumption</h3>
             <div class="admin-filters">
               <div>
                 <label for="admin-email-search">Search by email</label>
@@ -171,12 +186,13 @@
             </div>
             <p id="admin-users-status" role="status"></p>
             <div id="admin-users-results" class="admin-table-wrap" hidden>
-              <table aria-label="Registered users">
+              <table aria-label="User API consumption">
                 <thead>
                   <tr>
                     <th scope="col">Email</th>
                     <th scope="col">Role</th>
                     <th scope="col">Registered on</th>
+                    <th scope="col">Total requests</th>
                   </tr>
                 </thead>
                 <tbody id="admin-users"></tbody>

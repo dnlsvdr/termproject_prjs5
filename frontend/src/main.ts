@@ -2,7 +2,6 @@ import "./style.css";
 import {
   ApiError,
   createDraft,
-  getAiUsage,
   getCurrentUser,
   getQuestions,
   logout,
@@ -11,6 +10,7 @@ import {
 import type { AiSuggestion, User } from "./api";
 import { loadAdminDashboard, resetAdminDashboard } from "./admin";
 import { createTagLink, loadTags, loadUsers } from "./directory";
+import { setApiUsageVisible } from "./usage";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -30,7 +30,6 @@ const askQuestionButton = document.querySelector<HTMLAnchorElement>("#ask-questi
 const pageQuery = new URLSearchParams(window.location.search);
 const selectedTag = pageQuery.get("tag") ?? "";
 
-const usageBadge = document.querySelector<HTMLElement>("#usage-badge")!;
 const aiForm = document.querySelector<HTMLFormElement>("#ai-form")!;
 const aiPromptInput = document.querySelector<HTMLTextAreaElement>("#ai-prompt")!;
 const aiSubmitButton = document.querySelector<HTMLButtonElement>("#ai-submit")!;
@@ -170,6 +169,7 @@ function openingTab(user: User | null): TabName {
 
 function showGuestView(message = "") {
   currentUser = null;
+  setApiUsageVisible(false);
   latestSuggestion = null;
   aiResult.hidden = true;
   aiPromptInput.value = "";
@@ -190,6 +190,7 @@ function showGuestView(message = "") {
 
 function showWorkspace(user: User) {
   currentUser = user;
+  setApiUsageVisible(true);
   latestSuggestion = null;
   aiResult.hidden = true;
   aiPromptInput.value = "";
@@ -208,14 +209,6 @@ function showWorkspace(user: User) {
 
   setActiveTab(openingTab(user));
   status.textContent = "";
-
-  void getAiUsage()
-    .then(({ usageCount }) => {
-      usageBadge.textContent = `API calls: ${usageCount}`;
-    })
-    .catch(() => {
-      usageBadge.textContent = "API calls: —";
-    });
 }
 
 function showError(error: unknown) {
@@ -249,13 +242,12 @@ aiForm.addEventListener("submit", async (event) => {
   status.textContent = "Generating AI response…";
 
   try {
-    const { suggestion, usageCount } = await requestAiAssist(prompt);
+    const { suggestion } = await requestAiAssist(prompt);
     latestSuggestion = suggestion;
 
     aiSuggestedTitle.textContent = suggestion.suggestedTitle;
     aiRefinedBody.textContent = suggestion.refinedBody;
     aiGuidance.textContent = suggestion.guidance;
-    usageBadge.textContent = `API calls: ${usageCount}`;
 
     aiResult.hidden = false;
     saveDraftButton.disabled = false;

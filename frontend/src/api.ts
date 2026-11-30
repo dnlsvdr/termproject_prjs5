@@ -1,3 +1,5 @@
+import { updateApiUsage } from "./usage";
+
 const API_VERSION_PATH = "/api/v1";
 const API_BASE = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
 
@@ -11,9 +13,14 @@ export interface RegisteredUser {
   email: string;
   role: User["role"];
   registeredOn: string;
-  password: string;
+  totalRequests: number;
 }
 
+export interface EndpointUsage {
+  method: string;
+  endpoint: string;
+  totalRequests: number;
+}
 export interface AiSuggestion {
   suggestedTitle: string;
   refinedBody: string;
@@ -78,6 +85,7 @@ async function request<T>(
     throw new Error("Could not reach the API. Check that the backend is running.");
   }
 
+  updateApiUsage(response.headers);
   const data = await response.json();
 
   if (!response.ok) {
@@ -116,7 +124,7 @@ export function getAdminUsers() {
 }
 
 export function getAdminUsage() {
-  return request<{ totalRequests: number }>("/admin/usage");
+  return request<{ totalRequests: number; endpoints: EndpointUsage[] }>("/admin/usage");
 }
 
 export interface Draft {
@@ -167,10 +175,6 @@ export function deleteDraft(id: string) {
 }
 
 // AI assistant functions
-export function getAiUsage() {
-  return request<{ usageCount: number }>("/ai/usage");
-}
-
 export function requestAiAssist(prompt: string) {
   return request<{ suggestion: AiSuggestion; usageCount: number }>(
     "/ai/assist",

@@ -3,6 +3,7 @@ import type { ErrorRequestHandler } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import type { Pool } from "mysql2/promise";
 import type { Config } from "./config.js";
 import { createAdminRouter } from "./admin.js";
@@ -10,6 +11,8 @@ import { createAuthRouter } from "./auth.js";
 import { createQuestionsRouter } from "./questions.js";
 import { createAiRouter } from "./ai.js";
 import { createDirectoryRouter } from "./directory.js";
+import { createUsageTracker, usageHeaders } from "./api-usage.js";
+import { createOpenApiDocument } from "./openapi.js";
 
 export async function createApp(pool: Pool, config: Config) {
   const app = express();
@@ -25,6 +28,7 @@ export async function createApp(pool: Pool, config: Config) {
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-Requested-With"],
+      exposedHeaders: usageHeaders,
     }),
   );
 
@@ -72,14 +76,21 @@ export async function createApp(pool: Pool, config: Config) {
     });
   });
 
-  const auth = await createAuthRouter(pool, config);
+  const trackUsage = createUsageTracker(pool);
+  const auth = await createAuthRouter(pool, config, trackUsage);
+  const openApiDocument = createOpenApiDocument(auth.cookieName);
+  app.get("/doc/openapi.json", (_req, res) => { res.json(openApiDocument); });
+  app.use("/doc", swaggerUi.serve, swaggerUi.setup(undefined, {
+    swaggerOptions: { url: "./openapi.json", supportedSubmitMethods: [], validatorUrl: null },
+  }));
 
   const api = express.Router();
+  api.use(auth.readSession);
   api.use("/auth", auth.router);
-  api.use("/admin", auth.authenticate, createAdminRouter(pool));
-  api.use("/questions", createQuestionsRouter(pool, auth.authenticate));
-  api.use("/ai", auth.authenticate, createAiRouter(pool, config));
-  api.use(createDirectoryRouter(pool));
+  api.use("/admin", createAdminRouter(pool, auth.authenticate, trackUsage));
+  api.use("/questions", createQuestionsRouter(pool, auth.authenticate, trackUsage));
+  api.use("/ai", createAiRouter(config, auth.authenticate, trackUsage));
+  api.use(createDirectoryRouter(pool, trackUsage));
 
   app.use("/api/v1", api);
 

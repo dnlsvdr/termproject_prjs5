@@ -1,5 +1,6 @@
 import "./style.css";
 import { ApiError, createDraft, getCurrentUser, logout } from "./api";
+import { setApiUsageVisible } from "./usage";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -142,6 +143,7 @@ logoutButton.addEventListener("click", async () => {
 async function init() {
   try {
     const { user } = await getCurrentUser();
+    setApiUsageVisible(true);
     accountPill.hidden = false;
     logoutButton.hidden = false;
     userEmail.textContent = user.email;

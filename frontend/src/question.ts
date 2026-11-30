@@ -13,6 +13,7 @@ import {
 } from "./api";
 import type { Answer, QuestionVote, User, VoteValue } from "./api";
 import { createTagLink } from "./directory";
+import { setApiUsageVisible } from "./usage";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -58,6 +59,7 @@ let currentVote: VoteValue = 0;
 
 function setAuthState(user: User | null) {
   currentUser = user;
+  setApiUsageVisible(!!user);
   voteActions.hidden = !user;
   loginToVote.hidden = !!user;
   voteStatus.textContent = "";
