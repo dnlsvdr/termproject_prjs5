@@ -48,14 +48,14 @@ export function createAiRouter(pool: Pool, config: Config) {
     },
   });
 
-  // GET /api/ai/usage
+  // GET /api/v1/ai/usage
   router.get("/usage", async (_req, res) => {
     const userId: string = res.locals.user.id;
     const usageCount = await getUserUsageCount(pool, userId);
     res.json({ usageCount });
   });
 
-  // POST /api/ai/assist
+  // POST /api/v1/ai/assist
   router.post("/assist", aiLimiter, async (req, res) => {
     const parsed = assistRequestSchema.safeParse(req.body);
 
@@ -138,7 +138,7 @@ export function createAiRouter(pool: Pool, config: Config) {
       return;
     }
 
-await recordApiUsage(pool, userId, "/api/ai/assist", 200);
+    await recordApiUsage(pool, userId, "/api/v1/ai/assist", 200);
 
     const usageCount = await getUserUsageCount(pool, userId);
 

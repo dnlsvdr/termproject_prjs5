@@ -44,7 +44,7 @@ let latestSuggestion: AiSuggestion | null = null;
 let currentUser: User | null = null;
 
 function redirectToLogin(notice: "login-required" | "expired" = "login-required") {
-  window.location.href = `/auth.html?notice=${notice}`;
+  window.location.href = `./auth.html?notice=${notice}`;
 }
 
 async function loadPublicQuestions() {
@@ -68,7 +68,7 @@ async function loadPublicQuestions() {
 
       const heading = document.createElement("h3");
       const link = document.createElement("a");
-      link.href = `/question.html?id=${encodeURIComponent(question.id)}`;
+      link.href = `./question.html?id=${encodeURIComponent(question.id)}`;
       link.className = "question-link";
       link.textContent = question.title;
       heading.append(link);
@@ -95,7 +95,7 @@ async function loadPublicQuestions() {
       const footer = document.createElement("p");
       footer.style.marginTop = "12px";
       const viewLink = document.createElement("a");
-      viewLink.href = `/question.html?id=${encodeURIComponent(question.id)}`;
+      viewLink.href = `./question.html?id=${encodeURIComponent(question.id)}`;
       viewLink.className = "link-button";
       footer.append(viewLink);
 
@@ -150,7 +150,7 @@ function showGuestView(message = "") {
   loginOpenButton.hidden = false;
   adminNavButton.hidden = true;
 
-  askQuestionButton.href = "/auth.html?notice=login-required";
+  askQuestionButton.href = "./auth.html?notice=login-required";
   askQuestionButton.textContent = "Log in to ask a question";
   userEmail.textContent = "";
 
@@ -168,7 +168,7 @@ function showWorkspace(user: User) {
   logoutButton.hidden = false;
   loginOpenButton.hidden = true;
 
-  askQuestionButton.href = "/ask.html";
+  askQuestionButton.href = "./ask.html";
   askQuestionButton.textContent = "Ask a Question";
 
   userEmail.textContent = user.email;

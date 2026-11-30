@@ -11,7 +11,7 @@
       <section id="workspace-view">
         <header class="topbar">
           <div class="topbar-inner">
-            <a class="brand" href="/">
+            <a class="brand" href="./">
               <img src="./src/assets/q2a-logo.png" alt="q2a-logo" />
             </a>
 
@@ -21,7 +21,7 @@
                 <strong id="user-email"></strong>
                 <span id="user-role" class="muted"></span>
               </div>
-              <a id="login-open-button" class="secondary" href="/auth.html">
+              <a id="login-open-button" class="secondary" href="./auth.html">
                 Log in
               </a>
               <button id="logout-button" class="secondary" type="button" hidden>
@@ -33,7 +33,7 @@
 
         <div class="workspace-content">
           <p>
-            <a href="/" class="link-button">Back to all questions</a>
+            <a href="./" class="link-button">Back to all questions</a>
           </p>
 
           <p id="status" class="notice" role="status"></p>
@@ -42,6 +42,24 @@
             <h1 id="question-title"></h1>
             <p id="question-meta" class="muted"></p>
             <p id="question-body" class="pre-wrap" style="margin-top: 16px;"></p>
+
+            <div id="question-actions" class="question-actions" hidden>
+              <button id="edit-question" class="secondary" type="button">Edit Question</button>
+              <button id="delete-question" class="secondary" type="button">Delete Question</button>
+            </div>
+
+            <form id="edit-question-form" hidden>
+              <label for="edit-question-title">Title</label>
+              <input id="edit-question-title" type="text" maxlength="200" required />
+
+              <label for="edit-question-body">Question</label>
+              <textarea id="edit-question-body" rows="5" maxlength="2000" required></textarea>
+
+              <div class="question-actions">
+                <button id="save-question" class="primary" type="submit">Save Changes</button>
+                <button id="cancel-edit" class="secondary" type="button">Cancel</button>
+              </div>
+            </form>
           </article>
 
           <section id="answers-section" class="panel workspace-panel" hidden>
@@ -56,7 +74,7 @@
               <p class="muted" style="margin-bottom: 12px;">
                 Want to help answer this question? Log in to post an answer.
               </p>
-              <a class="secondary" href="/auth.html?notice=login-required">
+              <a class="secondary" href="./auth.html?notice=login-required">
                 Log in to answer
               </a>
             </div>

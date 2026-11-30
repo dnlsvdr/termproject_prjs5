@@ -2,9 +2,11 @@ import "./style.css";
 import {
   ApiError,
   createAnswer,
+  deleteDraft,
   getCurrentUser,
   getQuestionById,
   logout,
+  updateDraft,
 } from "./api";
 import type { Answer, User } from "./api";
 
@@ -20,6 +22,14 @@ const questionPanel = document.querySelector<HTMLElement>("#question-panel")!;
 const questionTitle = document.querySelector<HTMLElement>("#question-title")!;
 const questionMeta = document.querySelector<HTMLElement>("#question-meta")!;
 const questionBody = document.querySelector<HTMLElement>("#question-body")!;
+const questionActions = document.querySelector<HTMLElement>("#question-actions")!;
+const editQuestionButton = document.querySelector<HTMLButtonElement>("#edit-question")!;
+const deleteQuestionButton = document.querySelector<HTMLButtonElement>("#delete-question")!;
+const editQuestionForm = document.querySelector<HTMLFormElement>("#edit-question-form")!;
+const editTitleInput = document.querySelector<HTMLInputElement>("#edit-question-title")!;
+const editBodyInput = document.querySelector<HTMLTextAreaElement>("#edit-question-body")!;
+const saveQuestionButton = document.querySelector<HTMLButtonElement>("#save-question")!;
+const cancelEditButton = document.querySelector<HTMLButtonElement>("#cancel-edit")!;
 
 const answersSection = document.querySelector<HTMLElement>("#answers-section")!;
 const answersHeading = document.querySelector<HTMLElement>("#answers-heading")!;
@@ -49,6 +59,8 @@ function setAuthState(user: User | null) {
     guestAnswerPrompt.hidden = true;
     answerForm.hidden = false;
   } else {
+    questionActions.hidden = true;
+    editQuestionForm.hidden = true;
     accountPill.hidden = true;
     logoutButton.hidden = true;
     loginOpenButton.hidden = false;
@@ -142,6 +154,7 @@ async function loadThread() {
   questionTitle.textContent = question.title;
   questionMeta.textContent = `Asked by ${question.authorEmail} on ${question.createdAt}`;
   questionBody.textContent = question.body;
+  questionActions.hidden = currentUser?.email !== question.authorEmail;
 
   renderTags(question.tags ?? []);
   renderAnswers(answers);
@@ -152,11 +165,83 @@ async function loadThread() {
   status.textContent = "";
 }
 
+editQuestionButton.addEventListener("click", () => {
+  editTitleInput.value = questionTitle.textContent ?? "";
+  editBodyInput.value = questionBody.textContent ?? "";
+  questionActions.hidden = true;
+  editQuestionForm.hidden = false;
+  status.textContent = "";
+  editTitleInput.focus();
+});
+
+function closeQuestionEditor() {
+  editQuestionForm.hidden = true;
+  questionActions.hidden = currentUser === null;
+  editQuestionButton.focus();
+}
+
+cancelEditButton.addEventListener("click", closeQuestionEditor);
+
+editQuestionForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const title = editTitleInput.value.trim();
+  const body = editBodyInput.value.trim();
+  if (!title || !body) {
+    status.textContent = "Enter a title and question before saving.";
+    return;
+  }
+
+  saveQuestionButton.disabled = true;
+  cancelEditButton.disabled = true;
+  status.textContent = "Saving question…";
+
+  try {
+    const { question } = await updateDraft(questionId, title, body);
+    questionTitle.textContent = question.title;
+    questionBody.textContent = question.body;
+    document.title = `${question.title} — Q2A Question Assistant`;
+    closeQuestionEditor();
+    status.textContent = "Question updated.";
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      window.location.href = "./auth.html?notice=expired";
+    } else {
+      status.textContent = error instanceof Error ? error.message : "Failed to update question.";
+    }
+  } finally {
+    saveQuestionButton.disabled = false;
+    cancelEditButton.disabled = false;
+  }
+});
+
+deleteQuestionButton.addEventListener("click", async () => {
+  if (!window.confirm("Delete this question and its answers? This cannot be undone.")) return;
+
+  editQuestionButton.disabled = true;
+  deleteQuestionButton.disabled = true;
+  status.textContent = "Deleting question…";
+
+  try {
+    await deleteDraft(questionId);
+    window.location.href = "./";
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      window.location.href = "./auth.html?notice=expired";
+    } else {
+      status.textContent = error instanceof Error ? error.message : "Failed to delete question.";
+    }
+  } finally {
+    editQuestionButton.disabled = false;
+    deleteQuestionButton.disabled = false;
+  }
+});
+
 answerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (!currentUser) {
-    window.location.href = "/auth.html?notice=login-required";
+    window.location.href = "./auth.html?notice=login-required";
     return;
   }
 
@@ -174,7 +259,7 @@ answerForm.addEventListener("submit", async (event) => {
     status.textContent = "Answer posted.";
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      window.location.href = "/auth.html?notice=expired";
+      window.location.href = "./auth.html?notice=expired";
     } else {
       status.textContent =
         error instanceof Error ? error.message : "Failed to post answer.";

@@ -158,6 +158,18 @@ input {
   background: #edf5f1;
 }
 
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.question-actions .primary {
+  width: auto;
+  margin-top: 0;
+}
+
 .link-button {
   padding: 0;
   border: 0;

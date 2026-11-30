@@ -62,7 +62,7 @@ form.addEventListener("submit", async (event) => {
       passwordInput.focus();
     } else {
       await login(email, password);
-      window.location.href = "/";
+      window.location.href = "./";
     }
   } catch (error) {
     status.textContent =
@@ -88,7 +88,7 @@ async function init() {
   // Redirect already-signed-in users straight to the main questions page.
   try {
     await getCurrentUser();
-    window.location.replace("/");
+    window.location.replace("./");
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) {
       status.textContent =

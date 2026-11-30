@@ -1,3 +1,4 @@
+const API_VERSION_PATH = "/api/v1";
 const API_BASE = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
 
 export interface User {
@@ -63,7 +64,7 @@ async function request<T>(
   let response: Response;
 
   try {
-    response = await fetch(`${API_BASE}${path}`, options);
+    response = await fetch(`${API_BASE}${API_VERSION_PATH}${path}`, options);
   } catch {
     throw new Error("Could not reach the API. Check that the backend is running.");
   }
@@ -86,27 +87,27 @@ export class ApiError extends Error {
 }
 
 export function register(email: string, password: string) {
-  return request<{ user: User }>("/api/auth/register", { email, password });
+  return request<{ user: User }>("/auth/register", { email, password });
 }
 
 export function login(email: string, password: string) {
-  return request<{ user: User }>("/api/auth/login", { email, password });
+  return request<{ user: User }>("/auth/login", { email, password });
 }
 
 export function getCurrentUser() {
-  return request<{ user: User }>("/api/auth/me");
+  return request<{ user: User }>("/auth/me");
 }
 
 export function logout() {
-  return request<{ message: string }>("/api/auth/logout", {});
+  return request<{ message: string }>("/auth/logout", {});
 }
 
 export function getAdminUsers() {
-  return request<{ users: RegisteredUser[] }>("/api/admin/users");
+  return request<{ users: RegisteredUser[] }>("/admin/users");
 }
 
 export function getAdminUsage() {
-  return request<{ totalRequests: number }>("/api/admin/usage");
+  return request<{ totalRequests: number }>("/admin/usage");
 }
 
 export interface Draft {
@@ -117,16 +118,16 @@ export interface Draft {
 }
 
 export function getDrafts() {
-  return request<{ questions: Draft[] }>("/api/questions");
+  return request<{ questions: Draft[] }>("/questions");
 }
 
 export function createDraft(title: string, body: string, tags: string[] = []) {
-  return request<{ question: Draft }>("/api/questions", { title, body, tags });
+  return request<{ question: Draft }>("/questions", { title, body, tags });
 }
 
 export function updateDraft(id: string, title: string, body: string) {
-  return request<{ question: Draft }>(
-    `/api/questions/${encodeURIComponent(id)}`,
+  return request<{ question: { id: string; title: string; body: string } }>(
+    `/questions/${encodeURIComponent(id)}`,
     { title, body },
     "PATCH",
   );
@@ -134,7 +135,7 @@ export function updateDraft(id: string, title: string, body: string) {
 
 export function deleteDraft(id: string) {
   return request<{ message: string }>(
-    `/api/questions/${encodeURIComponent(id)}`,
+    `/questions/${encodeURIComponent(id)}`,
     {},
     "DELETE",
   );
@@ -142,25 +143,25 @@ export function deleteDraft(id: string) {
 
 // AI assistant functions
 export function getAiUsage() {
-  return request<{ usageCount: number }>("/api/ai/usage");
+  return request<{ usageCount: number }>("/ai/usage");
 }
 
 export function requestAiAssist(prompt: string) {
   return request<{ suggestion: AiSuggestion; usageCount: number }>(
-    "/api/ai/assist",
+    "/ai/assist",
     { prompt },
   );
 }
 
 export function getQuestionById(id: string) {
   return request<{ question: QuestionDetail; answers: Answer[] }>(
-    `/api/questions/${encodeURIComponent(id)}`,
+    `/questions/${encodeURIComponent(id)}`,
   );
 }
 
 export function createAnswer(questionId: string, body: string) {
   return request<{ answer: Answer }>(
-    `/api/questions/${encodeURIComponent(questionId)}/answers`,
+    `/questions/${encodeURIComponent(questionId)}/answers`,
     { body },
   );
 }

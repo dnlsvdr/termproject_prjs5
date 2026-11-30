@@ -102,7 +102,7 @@ async function attachTags(
 export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) {
   const router = Router();
 
-  // GET /api/questions (Public)
+  // GET /api/v1/questions (Public)
   router.get("/", async (_req, res) => {
     const [rows] = await pool.execute<QuestionListRow[]>(
       `SELECT q.id,
@@ -126,7 +126,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     res.json({ questions });
   });
 
-  // GET /api/questions/:id (Public - single question + tags + answers)
+  // GET /api/v1/questions/:id (Public - single question + tags + answers)
   router.get("/:id", async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
@@ -186,7 +186,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     });
   });
 
-  // POST /api/questions (Requires login)
+  // POST /api/v1/questions (Requires login)
   router.post("/", authenticate, async (req, res) => {
     const parsed = draftSchema.safeParse(req.body);
 
@@ -227,7 +227,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     res.status(201).json({ question: { id, title, body, tags } });
   });
 
-  // POST /api/questions/:id/answers (Requires login)
+  // POST /api/v1/questions/:id/answers (Requires login)
   router.post("/:id/answers", authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
@@ -276,7 +276,7 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     });
   });
 
-  // PATCH /api/questions/:id (Requires login)
+  // PATCH /api/v1/questions/:id (Requires login)
   router.patch("/:id", authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
@@ -314,14 +314,14 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     );
 
     if (!rows[0]) {
-      res.status(404).json({ error: "Draft not found." });
+      res.status(404).json({ error: "Question not found." });
       return;
     }
 
     res.json({ question: rows[0] });
   });
 
-  // DELETE /api/questions/:id (Requires login)
+  // DELETE /api/v1/questions/:id (Requires login)
   router.delete("/:id", authenticate, async (req, res) => {
     const idParsed = idSchema.safeParse(req.params.id);
 
@@ -338,11 +338,11 @@ export function createQuestionsRouter(pool: Pool, authenticate: RequestHandler) 
     );
 
     if (result.affectedRows === 0) {
-      res.status(404).json({ error: "Draft not found." });
+      res.status(404).json({ error: "Question not found." });
       return;
     }
 
-    res.json({ message: "Draft deleted." });
+    res.json({ message: "Question deleted." });
   });
 
   return router;

@@ -73,19 +73,13 @@ export async function createApp(pool: Pool, config: Config) {
 
   const auth = await createAuthRouter(pool, config);
 
-  app.use("/api/auth", auth.router);
-  app.use("/api/admin", auth.authenticate, createAdminRouter(pool));
+  const api = express.Router();
+  api.use("/auth", auth.router);
+  api.use("/admin", auth.authenticate, createAdminRouter(pool));
+  api.use("/questions", createQuestionsRouter(pool, auth.authenticate));
+  api.use("/ai", auth.authenticate, createAiRouter(pool, config));
 
-  app.use(
-    "/api/questions",
-    createQuestionsRouter(pool, auth.authenticate),
-  );
-
-app.use(
-  "/api/ai",
-  auth.authenticate,
-  createAiRouter(pool, config),
-);
+  app.use("/api/v1", api);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Endpoint not found." });

@@ -114,11 +114,11 @@ askForm.addEventListener("submit", async (event) => {
 
   try {
     const { question } = await createDraft(title, body, tags);
-    window.location.href = `/question.html?id=${encodeURIComponent(question.id)}`;
+    window.location.href = `./question.html?id=${encodeURIComponent(question.id)}`;
   } catch (error) {
     submitButton.disabled = false;
     if (error instanceof ApiError && error.status === 401) {
-      window.location.href = "/auth.html?notice=expired";
+      window.location.href = "./auth.html?notice=expired";
     } else {
       status.textContent =
         error instanceof Error ? error.message : "Failed to post question.";
@@ -131,7 +131,7 @@ logoutButton.addEventListener("click", async () => {
 
   try {
     await logout();
-    window.location.href = "/";
+    window.location.href = "./";
   } catch (error) {
     logoutButton.disabled = false;
     status.textContent =
@@ -153,7 +153,7 @@ async function init() {
     titleInput.focus();
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      window.location.replace("/auth.html?notice=login-required");
+      window.location.replace("./auth.html?notice=login-required");
     } else {
       status.textContent =
         error instanceof Error ? error.message : "Could not verify session.";
