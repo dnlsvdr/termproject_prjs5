@@ -557,7 +557,8 @@ textarea {
   font-size: 14px;
 }
 
-.admin-filters select {
+.admin-filters select,
+#question-sort {
   width: 100%;
   min-width: 0;
   padding: 9px 12px;

@@ -3,6 +3,7 @@ import {
   ApiError,
   createDraft,
   getCurrentUser,
+  getMyApiUsage,
   getQuestions,
   logout,
   requestAiAssist,
@@ -125,6 +126,7 @@ async function loadPublicQuestions() {
 }
 
 function setActiveTab(tabName: TabName) {
+  
   if (tabName === "admin" && currentUser?.role !== "admin") {
     return;
   }
@@ -156,6 +158,8 @@ function setActiveTab(tabName: TabName) {
     void loadTags(tagsList);
   } else if (tabName === "users") {
     void loadUsers(usersList);
+  } else if (tabName === "assistant") {
+    void getMyApiUsage().catch(showError);
   }
 }
 

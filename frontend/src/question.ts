@@ -14,6 +14,7 @@ import {
 import type { Answer, QuestionVote, User, VoteValue } from "./api";
 import { createTagLink } from "./directory";
 import { setApiUsageVisible } from "./usage";
+import { questionMessages } from "./messages";
 
 const logoutButton = document.querySelector<HTMLButtonElement>("#logout-button")!;
 const userEmail = document.querySelector<HTMLElement>("#user-email")!;
@@ -282,7 +283,7 @@ editQuestionForm.addEventListener("submit", async (event) => {
     questionBody.textContent = question.body;
     document.title = `${question.title} — Q2A Question Assistant`;
     closeQuestionEditor();
-    status.textContent = "Question updated.";
+    status.textContent = questionMessages.updated;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       window.location.href = "./auth.html?notice=expired";
@@ -296,7 +297,7 @@ editQuestionForm.addEventListener("submit", async (event) => {
 });
 
 deleteQuestionButton.addEventListener("click", async () => {
-  if (!window.confirm("Delete this question and its answers? This cannot be undone.")) return;
+  if (!window.confirm(questionMessages.confirmDelete)) return;
 
   editQuestionButton.disabled = true;
   deleteQuestionButton.disabled = true;

@@ -27,12 +27,6 @@ export interface AiSuggestion {
   guidance: string;
 }
 
-export interface AiSuggestion {
-  suggestedTitle: string;
-  refinedBody: string;
-  guidance: string;
-}
-
 export interface QuestionDetail {
   id: string;
   title: string;
@@ -56,6 +50,10 @@ export interface Answer {
   body: string;
   createdAt?: string;
   authorEmail: string;
+}
+
+export function getMyApiUsage() {
+  return request<{ usageCount: number }>("/ai/usage");
 }
 
 async function request<T>(
