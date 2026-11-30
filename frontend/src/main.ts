@@ -3,7 +3,6 @@ import {
   ApiError,
   createDraft,
   getCurrentUser,
-  getMyApiUsage,
   getQuestions,
   logout,
   requestAiAssist,
@@ -158,9 +157,7 @@ function setActiveTab(tabName: TabName) {
     void loadTags(tagsList);
   } else if (tabName === "users") {
     void loadUsers(usersList);
-  } else if (tabName === "assistant") {
-    void getMyApiUsage().catch(showError);
-  }
+}
 }
 
 function openingTab(user: User | null): TabName {
